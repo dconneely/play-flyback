@@ -10,7 +10,8 @@ permissions: {}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A push to main also deploys, and a deployment should not be cancelled part way through.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
@@ -40,3 +41,28 @@ jobs:
 
       - name: Check the types and build
         run: npm run build
+
+      # Only what main builds is deployed. The deploy job runs none of the repository's code.
+      - name: Upload the built game
+        if: github.event_name == 'push'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist
+
+  deploy:
+    name: Deploy to GitHub Pages
+    if: github.event_name == 'push'
+    needs: test
+    runs-on: ubuntu-latest
+    # Longer than the action's own limit of 10 minutes, so that it can cancel a stuck deployment
+    timeout-minutes: 15
+    permissions:
+      pages: write # Creates the deployment
+      id-token: write # Proves to Pages which workflow the deployment came from
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy the built game
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
