@@ -419,7 +419,9 @@ function cassettes({ w, h, d }: Box): THREE.Object3D {
   if (d < 1) {
     // One standing on its edge.
     const face = mapped(cassetteFace("GAMES 1", "#c0392b"), 0.4);
-    group.add(block(w, h, d, [shell, shell, shell, shell, face, face], 0.07));
+    group.add(block(w, h, d * 0.75, [shell, shell, shell, shell, face, face], 0.06));
+    // It is thicker along the edge where the tape shows.
+    put(group, block(w * 0.62, h * 0.21, d, shell, 0.04), 0, -h * 0.395, 0);
     return group;
   }
   const names = ["GAMES 2", "HOMEWORK", "TOP 40", "MY PROGRAMS", "SIDE B"];

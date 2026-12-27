@@ -35,11 +35,9 @@ export interface Place {
 
 type Parts = NonNullable<Place["parts"]>;
 
-/** A sloping case: a lower half with the keys, and a step up that is low enough to walk. */
-const stepped = (w: number, front: number, back: number, d: number): Parts => [
-  [0, 0, 0, w, front, d / 2],
-  [0, 0, d / 2, w, back, d / 2],
-];
+/** A sloping case, as steps of equal depth from front to back that are low enough to walk up. */
+const stepped = (w: number, d: number, heights: number[]): Parts =>
+  heights.map((h, i) => [0, 0, (i * d) / heights.length, w, h, d / heights.length]);
 
 export const PLACES: readonly Place[] = [
   {
@@ -47,9 +45,9 @@ export const PLACES: readonly Place[] = [
     x: 7,
     y: 0,
     f: 26.4,
-    size: [6, 0.9, 4.2],
+    size: [6, 1.45, 4.2],
     parts: [
-      [0, 0, 0, 6, 0.9, 4.2],
+      ...stepped(6, 4.2, [0.66, 0.89, 1.11, 1.34]),
       [-3.75, 0, 0.1, 0.9, 0.4, 2],
       [-3.75, 0, 2.5, 0.9, 0.4, 2],
     ],
@@ -59,17 +57,46 @@ export const PLACES: readonly Place[] = [
     x: -6,
     y: 0,
     f: 12,
-    size: [4.4, 0.9, 4.2],
+    size: [4.4, 1.07, 4.6],
     parts: [
-      [0, 0, 0, 4.4, 0.48, 2.1],
-      [0, 0, 2.1, 4.4, 0.9, 2.1],
-      [0, 0, 4.2, 2.6, 1.08, 0.75],
+      [0, 0, 0, 4.4, 0.5, 1.95],
+      [0, 0, 1.95, 4.4, 0.76, 1.85],
+      [0, 0, 3.8, 4.4, 0.98, 0.8],
+      [1.05, 0, 4.6, 2.1, 2, 0.6],
     ],
   },
-  { id: "atom", x: -20, y: 9, f: 39, size: [8, 1.2, 4.6], parts: stepped(8, 0.88, 1.2, 4.6) },
-  { id: "vic20", x: -22, y: 4.5, f: 17, size: [8, 1.3, 4], parts: stepped(8, 0.98, 1.3, 4) },
-  { id: "electron", x: -7, y: 4, f: 25.5, size: [6.4, 1, 3], parts: stepped(6.4, 0.75, 1, 3) },
-  { id: "mastersys", x: 23, y: 5, f: 27.6, size: [6.4, 1.2, 3.2] },
+  {
+    id: "atom",
+    x: -20,
+    y: 9,
+    f: 39.1,
+    size: [8, 1.3, 4.9],
+    parts: stepped(8, 4.9, [0.8, 1.05, 1.25]),
+  },
+  {
+    id: "vic20",
+    x: -22,
+    y: 4.5,
+    f: 17,
+    size: [8, 1.45, 4],
+    parts: stepped(8, 4, [0.83, 1.12, 1.4]),
+  },
+  {
+    id: "electron",
+    x: -7,
+    y: 4,
+    f: 25.5,
+    size: [6.4, 1, 3],
+    parts: stepped(6.4, 3, [0.58, 0.77, 0.95]),
+  },
+  {
+    id: "mastersys",
+    x: 23,
+    y: 5,
+    f: 27.6,
+    size: [6.4, 1.2, 3.2],
+    parts: stepped(6.4, 3.2, [0.66, 0.89, 1.12, 0.95]),
+  },
   {
     id: "pcw",
     x: 20,
@@ -77,7 +104,7 @@ export const PLACES: readonly Place[] = [
     f: 41.25,
     size: [7, 6, 6.7],
     parts: [
-      [0, 0, 0, 6.8, 0.5, 2.3],
+      [0, 0, 0, 7.3, 0.5, 2.3],
       [0, 0, 2.7, 7, 6, 4],
     ],
   },
@@ -167,7 +194,7 @@ export function bedroom(
 
   // A record box, a toy chest and their steps.
   thing(-7, 23.5, 8, 4, 7, "crate");
-  thing(-1.2, 24.5, 2.6, 2, 3.4, "cassette");
+  thing(-1.2, 24.7, 3.4, 2, 2.15, "cassette");
   thing(23, 25, 12, 5, 7, "chest");
   thing(15, 25.4, 3, 1.8, 3, "brick");
   thing(15, 28.6, 3, 3.6, 3, "brick2");
@@ -175,7 +202,7 @@ export function bedroom(
   // Things left on the carpet, which are what there is to hide behind.
   const beanbag = thing(9, 12.5, 5, 3.4, 5, "beanbag");
   thing(17, 6, 3, 4.4, 2.4, "bag");
-  thing(-2.6, 16.6, 3, 2.2, 0.8, "cassette");
+  thing(-2.6, 16.6, 3.4, 2.16, 0.5, "cassette");
   thing(3, 31.4, 5, 1.3, 3.4, "comic");
   thing(14, 20, 1.8, 1.8, 1.8, "brick");
   thing(-10, 5.5, 4, 1.1, 1.8, "shoe");
@@ -185,7 +212,7 @@ export function bedroom(
   thing(17.6, 11, 5.2, 1.3, 6.4, "falcon");
   thing(13, 9, 1.2, 1.8, 1.1, "droid");
   thing(9.7, 36, 2.4, 7.8, 1.5, "soldier");
-  thing(10, 4.4, 6, 0.8, 4.9, "sketch");
+  thing(10, 3.8, 6, 0.8, 5, "sketch");
   thing(3.6, 14.6, 1.5, 1.5, 1.5, "cube");
   thing(-20.5, 9, 2.9, 0.75, 2.1, "stereo", 4.5);
 

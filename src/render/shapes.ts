@@ -134,6 +134,112 @@ export function wedge(
   return new THREE.Mesh(geometry, material);
 }
 
+/** Narrows a case from side to side, by an amount on each side that depends on the height. */
+export function narrowed(mesh: THREE.Mesh, inset: (y: number) => number): THREE.Mesh {
+  const at = mesh.geometry.attributes.position;
+  for (let i = 0; i < at.count; i++) {
+    at.setX(i, at.getX(i) - Math.sign(at.getX(i)) * inset(at.getY(i)));
+  }
+  mesh.geometry.computeVertexNormals();
+  return mesh;
+}
+
+/** A box that is smaller at the back. The origin is the middle of its front. */
+export function funnel(
+  [w, h]: [number, number],
+  [backW, backH]: [number, number],
+  d: number,
+  material: THREE.Material,
+): THREE.Mesh {
+  const geometry = new THREE.BoxGeometry(w, h, d).translate(0, 0, -d / 2);
+  const at = geometry.attributes.position;
+  for (let i = 0; i < at.count; i++) {
+    if (at.getZ(i) > -d / 2) continue;
+    at.setXY(i, (at.getX(i) * backW) / w, (at.getY(i) * backH) / h);
+  }
+  geometry.computeVertexNormals();
+  return new THREE.Mesh(geometry, material);
+}
+
+/**
+ * The top of a case that narrows as it rises, with sharp edges. It is given as distances back,
+ * heights and half widths, from the front to the back. There is a material for each strip across
+ * it, and one for its two sides.
+ */
+export function hipped(
+  outline: [s: number, y: number, half: number][],
+  strips: THREE.Material[],
+  sides: THREE.Material,
+): THREE.Group {
+  const group = new THREE.Group();
+  const facet = (corners: [number, number, number][], material: THREE.Material) => {
+    const points = corners.slice(2).flatMap((c, i) => [corners[0], corners[i + 1], c]);
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(points.flat(), 3));
+    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(points.length * 2, 2));
+    geometry.computeVertexNormals();
+    group.add(new THREE.Mesh(geometry, material));
+  };
+  outline.slice(1).forEach(([s1, y1, half1], i) => {
+    const [s0, y0, half0] = outline[i];
+    const front: [number, number, number][] = [
+      [-half0, y0, -s0],
+      [half0, y0, -s0],
+    ];
+    facet([...front, [half1, y1, -s1], [-half1, y1, -s1]], strips[i]);
+  });
+  facet(
+    outline.map(([s, y, half]) => [-half, y, -s]),
+    sides,
+  );
+  facet(outline.map(([s, y, half]): [number, number, number] => [half, y, -s]).reverse(), sides);
+  return group;
+}
+
+/** Draws a rectangle with rounded corners. Its bottom edge can sag. */
+function roundedRect(
+  path: THREE.Path,
+  w: number,
+  h: number,
+  r: number,
+  cx = 0,
+  cy = 0,
+  sag = 0,
+): void {
+  const [x0, x1, y0, y1] = [cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2];
+  path.moveTo(x0 + r, y0);
+  if (sag) path.quadraticCurveTo(cx, y0 - sag * 2, x1 - r, y0);
+  else path.lineTo(x1 - r, y0);
+  path.quadraticCurveTo(x1, y0, x1, y0 + r).lineTo(x1, y1 - r);
+  path.quadraticCurveTo(x1, y1, x1 - r, y1).lineTo(x0 + r, y1);
+  path.quadraticCurveTo(x0, y1, x0, y1 - r).lineTo(x0, y0 + r);
+  path.quadraticCurveTo(x0, y0, x0 + r, y0);
+}
+
+/** The front of a monitor, with a hole for the tube. The origin is the middle of its front. */
+export function bezel(
+  [w, h, d]: [number, number, number],
+  hole: { w: number; h: number; x: number; y: number; corner: number },
+  material: THREE.Material,
+  bevel = 0.16,
+  sag = 0,
+): THREE.Mesh {
+  const shape = new THREE.Shape();
+  roundedRect(shape, w, h, 0.3, 0, 0, sag);
+  const gap = new THREE.Path();
+  roundedRect(gap, hole.w, hole.h, hole.corner, hole.x, hole.y);
+  shape.holes.push(gap);
+  const geometry = new THREE.ExtrudeGeometry(shape, {
+    depth: d - bevel * 2,
+    bevelSize: bevel,
+    bevelThickness: bevel,
+    bevelOffset: -bevel,
+    bevelSegments: 3,
+  });
+  geometry.translate(0, 0, bevel - d);
+  return new THREE.Mesh(geometry, material);
+}
+
 /** A flat case with rounded corners, seen from above. */
 export function slab(
   w: number,
@@ -144,12 +250,7 @@ export function slab(
   bevel = 0.08,
 ): THREE.Mesh {
   const shape = new THREE.Shape();
-  const [x, y, r] = [w / 2, d / 2, corner];
-  shape.moveTo(-x + r, -y).lineTo(x - r, -y);
-  shape.quadraticCurveTo(x, -y, x, -y + r).lineTo(x, y - r);
-  shape.quadraticCurveTo(x, y, x - r, y).lineTo(-x + r, y);
-  shape.quadraticCurveTo(-x, y, -x, y - r).lineTo(-x, -y + r);
-  shape.quadraticCurveTo(-x, -y, -x + r, -y);
+  roundedRect(shape, w, d, corner);
   const geometry = new THREE.ExtrudeGeometry(shape, {
     depth: h - bevel * 2,
     bevelSize: bevel,
@@ -233,10 +334,12 @@ export interface Keys {
   height: number;
   tones: number[];
   ink: string;
+  /** The colour of the gap that the keys stand in, which follows the ends of the rows. */
+  well?: string;
 }
 
 /** Keycaps with legends. The origin is the middle of the back edge. */
-export function keyboard({ rows, width, depth, height, tones, ink }: Keys): THREE.Group {
+export function keyboard({ rows, width, depth, height, tones, ink, well }: Keys): THREE.Group {
   const group = new THREE.Group();
   const units = Math.max(
     ...rows.map((r) => r.indent + r.keys.reduce((sum, [, w = 1]) => sum + w, 0)),
@@ -267,6 +370,19 @@ export function keyboard({ rows, width, depth, height, tones, ink }: Keys): THRE
     });
     group.add(mesh);
   }
+  if (well) {
+    // The atlas repeats a picture's last GAP pixels around it, so those are left clear.
+    const [edge, margin] = [0.04, 0.24];
+    const gap = decal(width + margin * 2, depth + margin * 2, 60, (c) => {
+      c.scale(60, 60);
+      c.translate(margin - edge, margin - edge);
+      rows.forEach(({ indent, keys }, row) => {
+        const wide = keys.reduce((sum, [, w = 1]) => sum + w, 0) * unit;
+        fill(c, well, indent * unit, row * pitch, wide + edge * 2, pitch + edge * 2);
+      });
+    });
+    put(group, gap, 0, 0, depth / 2);
+  }
   const scale = 72;
   const sheet = decal(width, depth, (scale * units) / width, (c, _w, h) => {
     const deep = h / rows.length;
@@ -279,18 +395,28 @@ export function keyboard({ rows, width, depth, height, tones, ink }: Keys): THRE
   return group;
 }
 
-/** The bulging face of a picture tube, facing forward. */
-export function glass(w: number, h: number, bulge: number, material: THREE.Material): THREE.Mesh {
+/** The bulging face of a picture tube, facing forward. The corners can be rounded. */
+export function glass(
+  w: number,
+  h: number,
+  bulge: number,
+  material: THREE.Material,
+  round = false,
+): THREE.Mesh {
   const geometry = new THREE.PlaneGeometry(w, h, 24, 18);
   const at = geometry.attributes.position;
   for (let i = 0; i < at.count; i++) {
     const [x, y] = [(at.getX(i) / w) * 2, (at.getY(i) / h) * 2];
+    const far = Math.max(Math.abs(x), Math.abs(y));
+    const inset = round && far > 0 ? far / (Math.abs(x) ** 7 + Math.abs(y) ** 7) ** (1 / 7) : 1;
     at.setXYZ(
       i,
-      at.getX(i) * Math.sqrt(1 - 0.09 * y * y),
-      at.getY(i) * Math.sqrt(1 - 0.09 * x * x),
+      at.getX(i) * inset * Math.sqrt(1 - 0.09 * y * y),
+      at.getY(i) * inset * Math.sqrt(1 - 0.09 * x * x),
       bulge * (1 - (x * x + y * y) / 2),
     );
+    // Rounding the corners cuts the picture, and does not squeeze it.
+    if (round) geometry.attributes.uv.setXY(i, at.getX(i) / w + 0.5, at.getY(i) / h + 0.5);
   }
   geometry.computeVertexNormals();
   return new THREE.Mesh(geometry, material);
