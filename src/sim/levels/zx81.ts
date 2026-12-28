@@ -74,11 +74,14 @@ export const CELL = 3;
 export const FAST = 2.5;
 const WALL = 2.6;
 /** Seconds each gate stays open, nearest the start first: too short for SLOW. */
-const OPEN: Record<Side, number[]> = { A: [1.9, 3.1], B: [8] };
-/** The speeds of the packs, and the row at which the player is noticed. */
-const PACKS: Record<Side, { speeds: number[]; notice: number }> = {
-  A: { speeds: [6], notice: 12 },
-  B: { speeds: [6, 5.2], notice: 19 },
+const OPEN: Record<Side, number[]> = { A: [1.9, 3.1], B: [10] };
+/**
+ * The speeds of the packs, the row at which the player is noticed, and the seconds before they
+ * move. The pause also follows a crash, because side B's checkpoint is close to a pack.
+ */
+const PACKS: Record<Side, { speeds: number[]; notice: number; pause: number }> = {
+  A: { speeds: [6], notice: 12, pause: 0 },
+  B: { speeds: [4.6, 3.8], notice: 19, pause: 2 },
 };
 
 interface Gate {
@@ -196,7 +199,8 @@ export function zx81(side: Side = "A"): Level {
     plan.hint(36, 80, "LEARN THE WAY FROM THE PLATE TO THE GATE BEFORE YOU PRESS IT");
   }
 
-  const fresh = () => ({ hunting: false, at: lairs.map(({ x, z }) => ({ x, z })) });
+  const { speeds, notice, pause } = PACKS[side];
+  const fresh = () => ({ hunting: false, pause, at: lairs.map(({ x, z }) => ({ x, z })) });
   let state = fresh();
   let blank = false;
 
@@ -224,15 +228,17 @@ export function zx81(side: Side = "A"): Level {
         gate.box.solid = gate.box.visible = !open;
       }
 
-      if (!state.hunting && sim.forward > -cellCentre(MAP, 0, PACKS[side].notice).z)
-        state.hunting = true;
+      if (!state.hunting && sim.forward > -cellCentre(MAP, 0, notice).z) {
+        state.hunting = state.pause <= 0;
+        state.pause -= dt;
+      }
       packs.forEach((pack, i) => {
         const at = state.at[i];
         if (state.hunting) {
           const target = cellCentre(MAP, ...nextCell(MAP, cellOf(MAP, at), cellOf(MAP, p)));
           const [dx, dz] = [target.x - at.x, target.z - at.z];
           const distance = Math.hypot(dx, dz);
-          const step = Math.min(distance, PACKS[side].speeds[i] * dt);
+          const step = Math.min(distance, speeds[i] * dt);
           if (distance > 0) {
             at.x += (dx / distance) * step;
             at.z += (dz / distance) * step;
