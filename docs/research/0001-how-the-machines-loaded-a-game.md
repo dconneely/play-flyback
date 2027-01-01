@@ -1,5 +1,8 @@
 # How the machines loaded a game
 
+**Confidence:** medium. The ZX81's timings are worked out from its ROM, but the British VIC-20's are
+unconfirmed, and no sound has been checked against a real tape.
+
 This note gives the evidence for the loading screens in `src/render/loading.ts` and the tape sounds
 in `src/audio/tape.ts`. Read it before changing either. The numbers in brackets refer to the
 [sources](#sources).
@@ -97,14 +100,13 @@ each block.
 
 ## The PCW's beeper
 
-Sources disagree on whether the beeper could change pitch:
+MAME's driver describes "a fixed Hz tone which can be turned on/off" and sets it to 3750 Hz [16]. A
+recording of the game Batman on a PCW8256 [17] shows what a game did with it.
 
-- MAME's driver describes "a fixed Hz tone which can be turned on/off" [16]. This is an emulator's
-  account, not the manufacturer's.
-- A person who used a real PCW8256 reports that it could produce tones of different pitch.
-
-The game follows the first-hand report and gives the PCW a tune with one voice. No Amstrad document
-that settles the question has been found.
+A program that switches a fixed tone on and off hundreds of times a second should produce a rough
+note that follows the switching rate. The game assumes this, and gives the PCW a tune with one
+voice. Its notes are cleaner than this method would give. No document that confirms the method on a
+PCW has been found.
 
 ## Not confirmed
 
@@ -140,6 +142,7 @@ obvious scanning errors in the quotations have been corrected.
 14. General Instrument, [_GIMINI TV Game Circuits_][gimini], 1978, AY-3-8500 pin functions.
 15. [PCW start-up discussion][cpcwiki], CPCWiki forum. A secondary source.
 16. [PCW driver][mame], MAME. A secondary source.
+17. Resurrection Retro, [Batman on an Amstrad PCW 8256][batman], YouTube, 2022.
 
 [zx81]:
   https://archive.org/download/World_of_Spectrum_June_2017_Mirror/World%20of%20Spectrum%20June%202017%20Mirror.zip/World%20of%20Spectrum%20June%202017%20Mirror/sinclair/books/z/ZX81BASICProgramming.pdf
@@ -166,3 +169,4 @@ obvious scanning errors in the quotations have been corrected.
   https://ftp.mirrorservice.org/sites/www.bitsavers.org/components/gi/_dataBooks/GIMINI_TV_Game_Circuits_197801.pdf
 [cpcwiki]: https://www.cpcwiki.eu/forum/index.php?msg=171337
 [mame]: https://raw.githubusercontent.com/mamedev/mame/master/src/mame/amstrad/pcw.cpp
+[batman]: https://www.youtube.com/shorts/y27vFvRbByw

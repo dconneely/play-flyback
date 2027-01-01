@@ -1,4 +1,4 @@
-# Flyback design
+# Flyback specification
 
 This document is for someone changing the game. It gives the rules that the levels follow, the
 hardware behaviour behind each one, and the structure of the code.
@@ -56,11 +56,12 @@ Side B spells BEDTIME.
 | `src/audio/`      | The tunes and sound effects, generated in the browser                          |
 | `src/machines.ts` | Each machine's name, palette, line count, messages and voices                  |
 | `src/main.ts`     | The sequence of screens, from the title to the ending                          |
-| `test/`           | Scripted players that finish each level through the ordinary controls          |
+| `tests/`          | Scripted players that finish each level through the ordinary controls          |
+| `tests/browser/`  | Tests that open the built game in a browser                                    |
 
 `src/audio/tape.ts` makes the sound of a tape from how each machine recorded a bit.
-[How the machines loaded a game](loading.md) gives the evidence for that and for the loading
-screens.
+[How the machines loaded a game](research/0001-how-the-machines-loaded-a-game.md) gives the evidence
+for that and for the loading screens.
 
 The simulation has no random or clock input, so the same controls always give the same result. The
 tests depend on this: a level that a scripted player finishes stays finished until the level or the
@@ -100,7 +101,7 @@ model should nearly fill its box, as the box is what hides the dot from the ligh
    needs eight bits, in the order of the letter's binary digits.
 2. For a new machine, add its entry to `src/machines.ts`, `src/sim/levels/index.ts` and
    `src/sim/types.ts`, and its place to `src/sim/levels/bedroom.ts`.
-3. Add a scripted player to `test/` and run `npm test`.
+3. Add a scripted player to `tests/` and run `npm run test:levels`.
 
 In development, the browser console has `flyback.level("atom", "B")` to start a level directly and
 `flyback.room()` to return to the bedroom.

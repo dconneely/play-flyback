@@ -1,6 +1,6 @@
 /**
- * How each machine started a game. docs/loading.md has the sources. The times are far
- * shorter than the real ones.
+ * How each machine started a game. The times are far shorter than the real ones. The sources are in
+ * docs/research/0001-how-the-machines-loaded-a-game.md.
  */
 
 import type { Machine } from "../machines.ts";

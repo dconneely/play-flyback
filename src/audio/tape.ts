@@ -1,7 +1,8 @@
 /**
  * The sound of each machine's tapes, made from the way that it recorded bits. A real leader lasted
  * for seconds and a program for minutes: these keep the pitch and speed, and shorten the rest. The
- * sources are in docs/loading.md.
+ * sources are in
+ * docs/research/0001-how-the-machines-loaded-a-game.md.
  */
 
 import type { MachineId } from "../sim/types.ts";

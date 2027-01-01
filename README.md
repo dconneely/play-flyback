@@ -50,16 +50,22 @@ storage.
 
 ## Work on it
 
-| Command             | Result                                   |
-| ------------------- | ---------------------------------------- |
-| `npm run dev`       | Runs the game with live reload           |
-| `npm test`          | Plays every level with scripted controls |
-| `npm run typecheck` | Checks the types                         |
-| `npm run build`     | Checks the types and writes `dist`       |
+| Command                | Result                                       |
+| ---------------------- | -------------------------------------------- |
+| `npm run dev`          | Runs the game with live reload               |
+| `npm test`             | Runs the level tests, then the browser tests |
+| `npm run test:levels`  | Plays every level with scripted controls     |
+| `npm run test:browser` | Builds the game, then checks it in a browser |
+| `npm run typecheck`    | Checks the types                             |
+| `npm run build`        | Checks the types and writes `dist`           |
 
-[The design](docs/design.md) describes the levels, the hardware behind them and the structure of the
-code. [How the machines loaded a game](docs/loading.md) has the sources for the loading screens and
-sounds.
+The browser tests use an installed Microsoft Edge or Google Chrome, without a window. Set
+`BROWSER_CHANNEL` to `msedge` or `chrome` to choose the browser.
+
+[The specification](docs/spec.md) describes the levels, the hardware behind them and the structure
+of the code. [How the machines loaded a game](docs/research/0001-how-the-machines-loaded-a-game.md)
+has the sources for the loading screens and sounds. [CHANGELOG.md](CHANGELOG.md) lists what has
+changed.
 
 [prek](https://github.com/j178/prek) runs the checks on each commit. Install it with
 [Gitleaks](https://github.com/gitleaks/gitleaks) and
