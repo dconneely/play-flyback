@@ -228,7 +228,7 @@ export class Loading {
     // A full screen scrolls.
     const lines = all.slice(-Math.max(1, Math.floor(h / pitch) - (typing ? 1 : 2)));
 
-    if (stage === "stripes") stripes(hud, share, flicker ? this.time : 0);
+    if (stage === "stripes") stripes(hud, share, this.time, flicker);
     else if (stage === "lines") bootLines(hud, x, y, w, h, share);
     else if (stage === "field") this.field(hud, x, y, w, h, share);
     else if (stage === "cartridge") this.cartridge(hud, x, y, w, h, share);
@@ -309,12 +309,16 @@ export class Loading {
 /** Times that the ball crosses the field while the MK 6 is starting. */
 const CROSSINGS = 4;
 
-/** The tape's signal, which also reached the television: thin lines, then broad ones. */
-function stripes(hud: Hud, share: number, time: number): void {
+/**
+ * The tape's signal, which also reached the television: thin lines, then broad ones. Without
+ * `flicker` they are still, and close in brightness, because strong stripes can cause seizures too.
+ */
+function stripes(hud: Hud, share: number, now: number, flicker: boolean): void {
   const { context: c, width, height } = hud;
-  c.fillStyle = "#ffffff";
+  const time = flicker ? now : 0;
+  c.fillStyle = flicker ? "#ffffff" : "#808080";
   c.fillRect(0, 0, width, height);
-  c.fillStyle = "#000000";
+  c.fillStyle = flicker ? "#000000" : "#707070";
   const data = share > 0.3;
   const pitch = data ? height / 34 : height / 90;
   const drift = (time * 9 * pitch) % (pitch * 2);
