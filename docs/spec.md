@@ -78,6 +78,11 @@ The picture is drawn in this order:
 3. The tube: its curve, scan lines, halo and static. Scan lines fade out when the display has fewer
    than about three pixels for each.
 
+The STATIC AND FLASHES setting must cover anything that flashes more than twice a second, because
+flashing can cause seizures. In a level, ask `lit` in `src/render/world.ts` whether to draw
+something that blinks. It always says yes when the setting is off, so show the same information
+another way.
+
 ### The bedroom
 
 The bedroom is drawn differently from the levels. Its solid parts are plain boxes in

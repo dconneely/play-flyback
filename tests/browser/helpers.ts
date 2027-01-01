@@ -64,7 +64,7 @@ export class Game {
 
   /** Goes from the title to the bedroom. `press` is any key or tap. */
   async enterBedroom(press = () => this.page.keyboard.press("Enter")): Promise<void> {
-    await this.says(/^Flyback\. Press Enter to start\.$/);
+    await this.says(/^Flyback\..* Press Enter to start\.$/);
     await press();
     await this.page.waitForFunction(
       (line) => document.querySelector("#spoken")!.textContent === line,

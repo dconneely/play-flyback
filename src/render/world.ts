@@ -55,6 +55,8 @@ export class WorldView {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(52, 1, 0.1, 400);
   yaw = 0;
+  /** Whether anything may blink or shake. Without it, what would blink is drawn steadily. */
+  flashes = true;
   /** Set by the bedroom, which lights itself. */
   protected realistic = false;
   protected readonly sim: Sim;
@@ -236,14 +238,19 @@ export class WorldView {
     }
   }
 
+  /** Whether something that blinks is showing. `rate` is the changes a second, two to a flash. */
+  private lit(time: number, rate: number): boolean {
+    return !this.flashes || Math.floor(time * rate) % 2 === 0;
+  }
+
   update(alpha: number, dt: number, time: number): void {
     const { sim, look } = this;
     const p = sim.player;
     this.shared.time.value = time;
     const mono = sim.level.mono ?? false;
     for (const { box, mesh, before } of this.drawn) {
-      mesh.visible = box.visible;
-      if (!box.visible) continue;
+      mesh.visible = box.visible && (!box.fading || this.lit(time, 10));
+      if (!mesh.visible) continue;
       // A box that wrapped or was reset is not drawn sweeping across the world.
       const jumped = Math.abs(box.y - before.y) > 3 || Math.abs(box.z - before.z) > 3;
       const t = jumped ? 1 : alpha;
@@ -257,7 +264,7 @@ export class WorldView {
         const name = mono && box.mono ? box.mono : box.color;
         u.color.value.copy(rgb(look.colors[name] ?? 0xff00ff));
         u.glow.value = box.glow ? 1 : 0;
-        u.ghost.value = box.ghost ? 1 : 0;
+        u.ghost.value = box.ghost || (box.fading && !this.flashes) ? 1 : 0;
       }
     }
 
@@ -268,8 +275,7 @@ export class WorldView {
     const z = this.before.z + (p.z - this.before.z) * t;
     this.squash += -this.squash * Math.min(1, dt * 9);
     const size = 0.65 + 0.35 * (p.charge / 100);
-    const blink = p.invulnerable > 0 && Math.floor(time * 14) % 2 === 0;
-    this.dot.visible = sim.dead <= 0 && !blink;
+    this.dot.visible = sim.dead <= 0 && (p.invulnerable <= 0 || this.lit(time, 14));
     this.dot.position.set(x, y + 0.42 * size * (1 - this.squash * 0.5), z);
     this.dot.scale.set(
       size * (1 + this.squash * 0.5),
@@ -325,13 +331,14 @@ export class WorldView {
         .sub(lag);
     }
     this.target.copy(to);
+    const shake = this.flashes ? this.shake : 0;
     const sin = Math.sin(this.yaw);
     const cos = Math.cos(this.yaw);
     // On a tall screen the view is narrow, so stand further off.
     const off = Math.max(1, 1.25 / Math.max(0.5, this.camera.aspect));
     this.camera.position.set(
-      this.focus.x + sin * back * off + Math.sin(time * 71) * this.shake,
-      this.focus.y + up * off + Math.sin(time * 83) * this.shake,
+      this.focus.x + sin * back * off + Math.sin(time * 71) * shake,
+      this.focus.y + up * off + Math.sin(time * 83) * shake,
       this.focus.z + cos * back * off,
     );
     this.camera.lookAt(this.focus.x - sin * ahead, this.focus.y + 0.5, this.focus.z - cos * ahead);
@@ -473,7 +480,7 @@ export class WorldView {
     this.extras.push((time) => {
       const target = level.target(this.sim);
       for (const { lines, suit } of outlines) {
-        lines.visible = suit === target && Math.floor(time * 5) % 2 === 0;
+        lines.visible = suit === target && this.lit(time, 5);
       }
     });
   }
@@ -489,9 +496,10 @@ export class WorldView {
         this.extras.push((time) => {
           const { box } = sprite;
           tag.position.set(box.x, box.y + box.h / 2 + 0.75, box.z);
-          // The next to go flickers, as sprites did on a full line.
+          // The next to go flickers, as sprites did on a full line, or is faint if nothing may blink.
           const last = i === SPRITES_PER_LINE - 1 - Math.max(0, line.wanted - line.sprites.length);
-          tag.visible = box.visible && (!last || Math.floor(time * 10) % 2 === 0);
+          tag.visible = box.visible && (!last || this.lit(time, 10));
+          material.opacity = last && !this.flashes ? 0.4 : 1;
         });
       });
     }

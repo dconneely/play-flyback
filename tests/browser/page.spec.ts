@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { gameTest } from "./helpers.ts";
 
 gameTest("the title and the bedroom are drawn", async (game) => {
-  await game.says(/^Flyback\. Press Enter to start\.$/);
+  await game.says(/^Flyback\. CONTAINS STATIC AND FLASHES\..* Press Enter to start\.$/);
   assert.ok((await game.colours()) > 10, "the title has a picture behind it");
   await game.enterBedroom();
   // The picture grows back from a dot
@@ -39,6 +39,20 @@ gameTest("a setting is kept when the page is loaded again", async (game) => {
   await chooseMusic();
   await game.says(/ MUSIC: OFF$/);
 });
+
+gameTest(
+  "flashes start off, without a warning, for a player who asks for less motion",
+  async (game) => {
+    await game.says(/^Flyback\. Press Enter to start\.$/);
+    await game.enterBedroom();
+    await game.openSettings();
+    for (const next of [/ VOLUME: 7$/, / MUSIC: ON$/, / STATIC AND FLASHES: OFF$/]) {
+      await game.page.keyboard.press("ArrowDown");
+      await game.says(next);
+    }
+  },
+  { reducedMotion: "reduce" },
+);
 
 gameTest(
   "a phone can start and pause the game by touch",

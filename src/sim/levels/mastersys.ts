@@ -251,8 +251,9 @@ export function mastersys(side: Side = "A"): SegaLevel {
       if (sim.powerPressed) drop(sim);
       for (const d of decoys) {
         d.left = Math.max(0, d.left - dt);
-        // It flickers when it is about to go, but it is on the line until it has gone.
-        d.box.visible = d.left > EXPIRING || (d.left > 0 && Math.floor(d.left * 10) % 2 === 0);
+        // It is on the line until it has gone.
+        d.box.visible = d.left > 0;
+        d.box.fading = d.left <= EXPIRING;
       }
       if (Math.abs(p.x) > 7.6) p.x = Math.sign(p.x) * 7.6;
       for (const l of lines) {

@@ -26,6 +26,8 @@ export interface Box extends Vec {
   visible: boolean;
   /** Drawn as an outline: present but not solid. */
   ghost: boolean;
+  /** About to go, which the picture shows by making it flicker. */
+  fading?: boolean;
   glow: boolean;
   /** Charge lost on contact. */
   hurt: number;

@@ -11,6 +11,11 @@ The game is a static page and has no server.
 
 Open it at <https://flyback.davidconneely.com/>.
 
+**The game contains static and flashing images.** They start turned off if your device is set to
+reduce motion. To turn them off yourself, pause in the bedroom, choose SETTINGS, then STATIC AND
+FLASHES. Pressing FAST in the ZX81 levels still blanks the whole picture, and a few things still
+blink slowly, less than twice a second.
+
 ## Run it
 
 Node.js 24 or later is required.
@@ -47,8 +52,12 @@ then climb into the television. In each level, reach the exit before your charge
   word for the first levels and another for the second.
 
 The settings are in the pause menu. PICTURE changes the resolution, and STATIC AND FLASHES turns
-those effects off. BEST RUN BESIDE YOU hides the outline. Progress is kept in the browser's local
-storage.
+those effects and the shaking of the picture off. BEST RUN BESIDE YOU hides the outline.
+
+## Privacy
+
+- GitHub Pages hosts the game, and logs the IP addresses of visitors.
+- The game sends nothing anywhere. Progress and settings are kept in the browser's local storage.
 
 ## Work on it
 

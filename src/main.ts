@@ -4,7 +4,7 @@ import { Sound } from "./audio/sound.ts";
 import { Controls, names, touchButtons } from "./input.ts";
 import { BEDROOM_LOOK, machine, MACHINES } from "./machines.ts";
 import type { Look, Machine } from "./machines.ts";
-import { LINE, textWidth } from "./render/font.ts";
+import { balanced, LINE, textWidth } from "./render/font.ts";
 import { Hud } from "./render/hud.ts";
 import type { Item, Menu } from "./render/hud.ts";
 import { Loading } from "./render/loading.ts";
@@ -350,6 +350,11 @@ function stepSim(dt: number): void {
   }
 }
 
+/** Whether something that blinks is showing: always, if the player has turned flashes off. */
+function lit(rate: number): boolean {
+  return !saved.flicker || Math.floor(clock * rate) % 2 === 0;
+}
+
 function drawStatus(): void {
   const s = hud.scale;
   const n = names(controls.device);
@@ -357,7 +362,7 @@ function drawStatus(): void {
   const { level } = sim;
   if (mode === "level") {
     const m = playing!.machine;
-    hud.charge(sim.player.charge, edge, edge, Math.floor(clock * 6) % 2 === 0);
+    hud.charge(sim.player.charge, edge, edge, lit(6));
     hud.byte(level.bits, m.letters[playing!.side], hud.width - edge, edge);
     const status = level.status(sim);
     const low = edge + 15 * s;
@@ -368,7 +373,7 @@ function drawStatus(): void {
     hud.panel(right - 3 * s, low - 3 * s, textWidth(time, s) + 5 * s, 13 * s);
     hud.text(time, right, low);
     const chart = level.chart?.(sim);
-    if (chart) hud.chart(chart, edge, low + 17 * s, Math.floor(clock * 4) % 2 === 0);
+    if (chart) hud.chart(chart, edge, low + 17 * s, lit(4));
   }
   if (mode === "room") {
     const [what, side] = allBeaten()
@@ -429,6 +434,8 @@ function drawTouch(): void {
   c.stroke();
 }
 
+const FLASH_WARNING = "CONTAINS STATIC AND FLASHES. TO TURN THEM OFF, PAUSE AND CHOOSE SETTINGS";
+
 function drawTitle(): void {
   const s = hud.scale;
   const big = Math.max(3, Math.floor(hud.width / 60));
@@ -441,7 +448,12 @@ function drawTitle(): void {
     hud.centred("PRESS ANY KEY OR TAP TO SWITCH OFF", hud.height * 0.72);
   }
   hud.centred(`${word("A")}     ${word("B")}`, hud.height * 0.72 + LINE * 2 * s, "#8a8a8a");
-  hud.say("Flyback. Press Enter to start.");
+  if (saved.flicker) {
+    const top = hud.height * 0.72 + LINE * 4.5 * s;
+    const columns = Math.min(52, Math.floor((hud.width * 0.9) / (6 * s)));
+    balanced(FLASH_WARNING, columns).forEach((line, i) => hud.centred(line, top + i * LINE * s));
+  }
+  hud.say(`Flyback. ${saved.flicker ? `${FLASH_WARNING}. ` : ""}Press Enter to start.`);
 }
 
 function drawLoading(dt: number): void {
@@ -568,6 +580,7 @@ function update(dt: number): void {
   if (sim.dead > 0) screen.noise = rough * 0.35 * Math.min(1, sim.dead);
   screen.blank = mode === "level" && !menu && (sim.level.blank ?? false);
   if (mode !== "loading") {
+    view.flashes = saved.flicker;
     view.update(Math.min(1, owed / DT), dt, clock);
     screen.render(view.scene, view.camera, saved.flicker ? clock : 0);
   }
