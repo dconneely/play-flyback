@@ -1,0 +1,73 @@
+# Publishes the built game to GitHub Pages if everything in ci.yml passes. Only the dist directory is
+# published. The Pages source in the repository settings must be "GitHub Actions": publishing from a
+# branch would publish the source files, which do not run without the build.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+# Let a deployment that has started finish, rather than leave the site part-way through one
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    name: CI
+    permissions:
+      contents: read
+    uses: $/.github/workflows/ci.yml
+
+  # Apart from the browser tests, so that they cannot change the files that are published
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The oldest version that package.json allows
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Install the dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Check the types and build
+        run: npm run build
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist
+
+  # Runs none of the repository's code, because it holds the permission to publish
+  deploy:
+    name: Deploy
+    needs: [ci, build]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # Longer than the action's own limit of 10 minutes, so that it can cancel a stuck deployment
+    timeout-minutes: 15
+    permissions:
+      pages: write # Creates the deployment
+      id-token: write # Proves to Pages which workflow the deployment came from
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

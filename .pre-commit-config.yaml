@@ -1,6 +1,6 @@
 # Run by prek. `prek install` sets up the pre-commit and commit-msg hooks;
-# default_stages keeps the rest out of commit-msg. Gitleaks, actionlint and
-# lychee need to be on PATH.
+# default_stages keeps the rest out of commit-msg. Gitleaks, actionlint, lychee
+# and Node.js need to be on PATH.
 default_install_hook_types: [pre-commit, commit-msg]
 default_stages: [pre-commit]
 
@@ -47,7 +47,7 @@ repos:
           - --skip-line
           - 'LICENCE:^Copyright \(c\) [0-9]{4} [A-Z][a-z]+ [A-Z][a-z]+\.$'
           - --skip-line
-          - 'docs/loading\.md:^[0-9]+\. [A-Z][a-z]+ Johnson-Davies, '
+          - 'docs/(loading|research/0001-how-the-machines-loaded-a-game)\.md:^[0-9]+\. [A-Z][a-z]+ Johnson-Davies, '
       - <<: *check-pii
         id: check-pii-msg
       - <<: *check-pii
@@ -58,3 +58,20 @@ repos:
       - id: gitleaks
       - id: gitleaks-history
       - id: actionlint
+
+  # UK English spelling. Settings and narrow exemptions are in typos.toml.
+  - repo: https://github.com/crate-ci/typos
+    rev: 530a344fe896d73d3051f14d9985d10463c95fba # frozen: v1.53.0
+    hooks:
+      - id: typos
+        args: [--force-exclude]
+
+  # The level tests need no installed packages. CI runs the browser tests.
+  - repo: local
+    hooks:
+      - id: node-test
+        name: node --test (level tests)
+        language: system
+        entry: node --test "tests/*.test.ts"
+        files: ^(src|tests)/.*\.ts$
+        pass_filenames: false

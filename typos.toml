@@ -1,0 +1,24 @@
+# UK English spelling. Add an exemption only for a word the checker gets wrong: a proper name, a
+# standard keyword, or a quotation. Do not add a broad rule that would hide a real misspelling.
+[default]
+locale = "en-gb"
+extend-ignore-re = [
+  # A misspelling in a quotation from the Atom's manual
+  "\\bpreceeded\\b",
+  # Commodore's own spelling
+  "Kernal",
+]
+
+[files]
+extend-exclude = ["typos.toml"]
+
+[type.ts.extend-identifiers]
+# A coordinate
+ax = "ax"
+
+[type.ts.extend-words]
+# Names set by three.js, GLSL and the canvas, and the code's own names that match them
+color = "color"
+colors = "colors"
+center = "center"
+normalize = "normalize"

@@ -1,37 +1,44 @@
+# Runs the hooks, which include the level tests, the secret scan and the browser tests. pages.yml
+# calls this workflow for each push to main, so a failure here also stops a deployment.
 name: CI
 
-# Pushes to main and pull requests, so a branch with an open pull request is not tested twice.
 on:
-  push:
-    branches: [main]
   pull_request:
-  # On main, this deploys without a new commit
+  workflow_call:
   workflow_dispatch:
 
 permissions: {}
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  # A run on main also deploys, and a deployment should not be cancelled part way through.
+  # When pages.yml calls this, github.workflow is the name of that workflow
+  group: ${{ github.workflow }}-ci-${{ github.ref }}
+  # Cancel a superseded pull request run, but let every run on main finish
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   checks:
-    name: Hooks and secret scan
+    name: Hooks, tests and secret scan
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
-      - name: Checkout repository
+      - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Full history for the Gitleaks scan
           fetch-depth: 0
           persist-credentials: false
 
-      # check-pii's patterns come from the committer's machine, gitleaks reads only staged changes,
-      # and actionlint is not installed here
+      # The oldest version that package.json allows
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      # check-pii's patterns come from the committer's machine, gitleaks reads only staged changes, and
+      # actionlint is not installed here
       - name: Run the hooks
         env:
           SKIP: check-pii,gitleaks,actionlint
@@ -53,55 +60,28 @@ jobs:
       - name: Scan the whole history for secrets
         run: '"$RUNNER_TEMP/gitleaks" git --redact -v .'
 
-  test:
-    name: Test and build
+  browser:
+    name: Types, build and browser tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
     steps:
-      - name: Checkout repository
+      - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      # The oldest version that package.json allows
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           package-manager-cache: false
 
-      - name: Install dependencies
-        run: npm ci --ignore-scripts
+      - name: Install the dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
-      - name: Play every level
-        run: npm test
-
-      - name: Check the types and build
-        run: npm run build
-
-      # Only what main builds is deployed. The deploy job runs none of the repository's code.
-      - name: Upload the built game
-        if: github.ref == 'refs/heads/main'
-        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        with:
-          path: dist
-
-  deploy:
-    name: Deploy to GitHub Pages
-    if: github.ref == 'refs/heads/main'
-    needs: [checks, test]
-    runs-on: ubuntu-latest
-    # Longer than the action's own limit of 10 minutes, so that it can cancel a stuck deployment
-    timeout-minutes: 15
-    permissions:
-      pages: write # Creates the deployment
-      id-token: write # Proves to Pages which workflow the deployment came from
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy the built game
-        id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      # Checks the types and builds the game first. The runner image provides Microsoft Edge and
+      # Google Chrome.
+      - name: Run the browser tests
+        run: npm run test:browser
