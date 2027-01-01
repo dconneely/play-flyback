@@ -9,6 +9,8 @@ worked.
 
 The game is a static page and has no server.
 
+Open it at <https://flyback.davidconneely.com/>.
+
 ## Run it
 
 Node.js 24 or later is required.
