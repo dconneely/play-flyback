@@ -16,4 +16,4 @@ because each change is published as soon as it is pushed.
 
 - STATIC AND FLASHES now also stops the dot blinking after it is caught, the flicker of decoys and
   sprite numbers, the blinking outlines, charge bar and map marker, and the shaking of the picture.
-  The stripes shown while a tape loads are a faint grey.
+  The stripes shown while the ZX81 and PCW8512 load are faint.

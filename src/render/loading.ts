@@ -229,7 +229,7 @@ export class Loading {
     const lines = all.slice(-Math.max(1, Math.floor(h / pitch) - (typing ? 1 : 2)));
 
     if (stage === "stripes") stripes(hud, share, this.time, flicker);
-    else if (stage === "lines") bootLines(hud, x, y, w, h, share);
+    else if (stage === "lines") bootLines(hud, [x, y, w, h], share, flicker);
     else if (stage === "field") this.field(hud, x, y, w, h, share);
     else if (stage === "cartridge") this.cartridge(hud, x, y, w, h, share);
     else if (stage === "title") {
@@ -329,13 +329,21 @@ function stripes(hud: Hud, share: number, now: number, flicker: boolean): void {
   }
 }
 
-/** The PCW's screen starts bright, and black lines come down it as the disc is read. */
-function bootLines(hud: Hud, x: number, y: number, w: number, h: number, share: number): void {
+/**
+ * The PCW's screen starts bright, and black lines come down it as the disc is read. Without `flicker`
+ * the two are close in brightness, as for `stripes`.
+ */
+function bootLines(
+  hud: Hud,
+  [x, y, w, h]: [number, number, number, number],
+  share: number,
+  flicker: boolean,
+): void {
   const { context: c } = hud;
   const rows = 40;
-  c.fillStyle = "#4aff00";
+  c.fillStyle = flicker ? "#4aff00" : "#268000";
   c.fillRect(x, y, w, h);
-  c.fillStyle = "#000000";
+  c.fillStyle = flicker ? "#000000" : "#217000";
   // It reads a track at a time, so they come in groups.
   const shown = Math.ceil(share * 1.15 * 10) * (rows / 10);
   for (let i = 0; i < Math.min(rows, shown); i++) {
