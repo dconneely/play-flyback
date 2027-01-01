@@ -31,7 +31,7 @@ updates:
     commit-message:
       prefix: ci
 
-  # CI doesn't run the hooks, so run `prek run --all-files` on the branch before merging
+  # CI runs the hooks on each pull request, except those that ci.yml skips
   - package-ecosystem: pre-commit
     directory: /
     schedule:

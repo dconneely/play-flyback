@@ -5,15 +5,54 @@ on:
   push:
     branches: [main]
   pull_request:
+  # On main, this deploys without a new commit
+  workflow_dispatch:
 
 permissions: {}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  # A push to main also deploys, and a deployment should not be cancelled part way through.
+  # A run on main also deploys, and a deployment should not be cancelled part way through.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  checks:
+    name: Hooks and secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Full history for the Gitleaks scan
+          fetch-depth: 0
+          persist-credentials: false
+
+      # check-pii's patterns come from the committer's machine, gitleaks reads only staged changes,
+      # and actionlint is not installed here
+      - name: Run the hooks
+        env:
+          SKIP: check-pii,gitleaks,actionlint
+        run: |
+          pipx install prek==0.5.10
+          prek run --all-files --show-diff-on-failure
+
+      # The SHA-256 is from Gitleaks' own checksums file for this release
+      - name: Install Gitleaks
+        env:
+          ARCHIVE: gitleaks_8.30.1_linux_x64.tar.gz
+          SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/$ARCHIVE"
+          echo "$SHA256  $ARCHIVE" | sha256sum -c -
+          tar -xf "$ARCHIVE" gitleaks
+
+      - name: Scan the whole history for secrets
+        run: '"$RUNNER_TEMP/gitleaks" git --redact -v .'
+
   test:
     name: Test and build
     runs-on: ubuntu-latest
@@ -44,15 +83,15 @@ jobs:
 
       # Only what main builds is deployed. The deploy job runs none of the repository's code.
       - name: Upload the built game
-        if: github.event_name == 'push'
+        if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist
 
   deploy:
     name: Deploy to GitHub Pages
-    if: github.event_name == 'push'
-    needs: test
+    if: github.ref == 'refs/heads/main'
+    needs: [checks, test]
     runs-on: ubuntu-latest
     # Longer than the action's own limit of 10 minutes, so that it can cancel a stuck deployment
     timeout-minutes: 15
