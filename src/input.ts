@@ -31,6 +31,16 @@ const ACTIONS: Record<string, Action> = {
   KeyP: "back",
 };
 
+/** A key starts at this share of full speed and reaches it after so many steps, so a tap is a nudge. */
+const NUDGE = 0.35;
+const NUDGE_STEPS = 10;
+
+/** The speed for how far a stick is pushed: none near the middle, then fine control of low speeds. */
+export function eased(push: number): number {
+  const DEAD = 0.15;
+  return Math.min(1, Math.max(0, (push - DEAD) / (1 - DEAD))) ** 1.5;
+}
+
 export type Device = "keys" | "pad" | "touch";
 
 interface Stick {
@@ -60,6 +70,8 @@ export class Controls {
   private turning = false;
   private turned = 0;
   private padBefore: boolean[] = [];
+  /** Steps of the simulation for which a movement key has been held. */
+  private steps = 0;
 
   constructor(target: HTMLElement) {
     window.addEventListener("keydown", (e) => {
@@ -174,7 +186,7 @@ export class Controls {
     return navigator.getGamepads().find((p) => p?.connected) ?? null;
   }
 
-  /** The controls for the simulation, with movement relative to the camera. */
+  /** The controls for one step of the simulation, with movement relative to the camera. */
   read(yaw: number): { mx: number; mz: number; jump: boolean; power: boolean } {
     let x = 0;
     let ahead = 0;
@@ -185,29 +197,36 @@ export class Controls {
     }
     const { pad } = this;
     if (pad) {
-      if (Math.hypot(pad.axes[0], pad.axes[1]) > 0.2) {
-        x += pad.axes[0];
-        ahead -= pad.axes[1];
-      }
       x += (pad.buttons[15]?.pressed ? 1 : 0) - (pad.buttons[14]?.pressed ? 1 : 0);
       ahead += (pad.buttons[12]?.pressed ? 1 : 0) - (pad.buttons[13]?.pressed ? 1 : 0);
     }
-    if (this.stick) {
-      x += this.stick.dx;
-      ahead -= this.stick.dy;
-    }
-    const length = Math.max(1, Math.hypot(x, ahead));
-    x /= length;
-    ahead /= length;
     const touched = [...this.buttons.values()];
     const any = (codes: string[]) => codes.some((c) => this.held.has(c));
     const { jumpTapped, powerTapped } = this;
     this.jumpTapped = this.powerTapped = false;
+    const jump =
+      jumpTapped || any(JUMP) || touched.includes("jump") || Boolean(pad?.buttons[0]?.pressed);
+    // A jump is at full speed from the start, or it would fall short from a standstill.
+    this.steps = jump ? NUDGE_STEPS : x || ahead ? this.steps + 1 : 0;
+    const pace = Math.min(1, NUDGE + ((1 - NUDGE) * this.steps) / NUDGE_STEPS);
+    const keyed = Math.max(1, Math.hypot(x, ahead));
+    x *= pace / keyed;
+    ahead *= pace / keyed;
+    const push = (dx: number, dy: number) => {
+      const far = Math.hypot(dx, dy);
+      if (!far) return;
+      x += (dx / far) * eased(far);
+      ahead -= (dy / far) * eased(far);
+    };
+    if (pad) push(pad.axes[0], pad.axes[1]);
+    if (this.stick) push(this.stick.dx, this.stick.dy);
+    const length = Math.max(1, Math.hypot(x, ahead));
+    x /= length;
+    ahead /= length;
     return {
       mx: x * Math.cos(yaw) - ahead * Math.sin(yaw),
       mz: -x * Math.sin(yaw) - ahead * Math.cos(yaw),
-      jump:
-        jumpTapped || any(JUMP) || touched.includes("jump") || Boolean(pad?.buttons[0]?.pressed),
+      jump,
       power:
         powerTapped ||
         any(POWER) ||

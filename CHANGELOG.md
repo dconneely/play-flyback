@@ -4,6 +4,19 @@ Changes to Flyback that players can see, newest first, in the style of
 [Keep a Changelog](https://keepachangelog.com). Entries are grouped by date rather than by version,
 because each change is published as soon as it is pushed.
 
+## 2027-01-02
+
+### Changed
+
+- The dot is easier to place. A tap of a key moves it less, it stops sooner when you let go, it
+  turns corners more tightly, and sticks and touch give finer control of low speeds.
+- The Electron's first level is easier near its end. Flashing tiles stay lit for longer, and the
+  last beam starts further behind you.
+
+### Fixed
+
+- Low beams in the Electron's second level no longer appear on top of you at the far edge.
+
 ## 2027-01-01
 
 ### Added

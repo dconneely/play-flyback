@@ -102,7 +102,7 @@ test("Atom B", () => {
     const x = Math.floor(s.player.x);
     return [x - 1, x, x + 1].every((c) => level.cell(c, 7, 61) !== 0);
   });
-  bot.jump(bot.sim.player.x, 61.6, 0.7).go(bot.sim.player.x, 63.2, { within: 0.5 });
+  bot.jump(-1, 61.6, 0.7).go(-1.5, 63.2, { within: 0.5 });
   bot.jump(0, 67.5).go(5, 68).go(-5, 69.4).face(0, 1).press().go(-5, 74.5).go(0, 74.5);
   bot.go(5, 75.4).face(0, 1).press().go(5, 80.5).face(0, 1).press();
   bot.jump(5, 82.5).go(5, 83.5).jump(5, 91.5).go(-5, 96).go(0, 102);
@@ -177,7 +177,7 @@ test("Electron B", () => {
   bot.go(3, 88);
   bot.until("slider 2", () => Math.abs(second.x - 3) < 1.8 && flash.visible, 1.2);
   bot
-    .go(3, 91.2, { within: 0.6 })
+    .go(2, 91.2, { within: 0.6 })
     .until("the near side", () => second.x < 1)
     .go(0, 94.5);
   bot.path(t(2, 7, 75), [-6, 102], [0, 108]);

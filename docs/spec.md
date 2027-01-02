@@ -67,6 +67,11 @@ The simulation has no random or clock input, so the same controls always give th
 tests depend on this: a level that a scripted player finishes stays finished until the level or the
 rules change.
 
+The dot slows down faster than it speeds up, so that it stops close to where the controls are let
+go. At a corner it loses its old direction at the same quick rate. `src/input.ts` starts a key at
+about a third of full speed, so that a tap is a small nudge, except during a jump. It also gives a
+stick finer control near its middle. Neither changes the top speed.
+
 `src/sim/ghost.ts` keeps where the player was, five times a second, and the quickest run of each
 level is stored with the progress. It is played back from those places, not from the controls, so a
 change to a level does not break it.

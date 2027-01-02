@@ -12,6 +12,10 @@ export const HEIGHT = 0.7;
 export const MAX_CHARGE = 100;
 
 const DRAIN = 1.5;
+/** How quickly the velocity follows the controls, as rates per second on the ground and in the air. */
+const GAIN = { ground: 16, air: 9 };
+/** The same while slowing down: quicker, so that the player stops where the controls are let go. */
+const BRAKE = { ground: 32, air: 24 };
 const COYOTE = 0.1;
 const BUFFER = 0.12;
 const RESPAWN = 0.9;
@@ -247,9 +251,17 @@ export class Sim {
     if (p.lock > 0) {
       p.lock -= dt;
     } else {
-      const blend = Math.min(1, (p.grounded ? 16 : 9) * dt);
-      p.vx += (input.mx * SPEED * p.speed - p.vx) * blend;
-      p.vz += (input.mz * SPEED * p.speed - p.vz) * blend;
+      const [x, z] = [input.mx * SPEED * p.speed, input.mz * SPEED * p.speed];
+      const blend = (rate: typeof GAIN) => Math.min(1, (p.grounded ? rate.ground : rate.air) * dt);
+      const wanted = Math.hypot(x, z);
+      const [ux, uz] = wanted > 0 ? [x / wanted, z / wanted] : [0, 0];
+      const along = p.vx * ux + p.vz * uz;
+      // Speed across the wanted direction is braked too, so that a corner is not taken wide.
+      const keep = 1 - blend(BRAKE);
+      const slowing = along < 0 || wanted < along * 0.9;
+      const next = along + (wanted - along) * blend(slowing ? BRAKE : GAIN);
+      p.vx = (p.vx - along * ux) * keep + next * ux;
+      p.vz = (p.vz - along * uz) * keep + next * uz;
     }
     const length = Math.hypot(input.mx, input.mz);
     if (length > 0.2) {

@@ -13,7 +13,8 @@ import { DT } from "../sim.ts";
 export const CONTENDED = 1 - (40 / 64) * (256 / 312);
 const TILE = 3;
 const BEAM_SPEED = 4.2;
-const FLASH_ON = 1.3;
+/** How long flashing tiles stay lit. Side A has a longer path to cross in the time. */
+const FLASH_ON: Record<Side, number> = { A: 1.9, B: 1.3 };
 const FLASH_OFF = 0.6;
 
 interface Field {
@@ -37,7 +38,7 @@ const FIELDS_A: Field[] = [
   },
   {
     f: 66,
-    headStart: 14,
+    headStart: 20,
     rows: [
       "xoxxx",
       "xooox",
@@ -74,6 +75,8 @@ const FIELDS_B: Field[] = [
 ];
 const FIELDS: Record<Side, Field[]> = { A: FIELDS_A, B: FIELDS_B };
 const LOW_BEAM_HEIGHT = 0.9;
+/** How far past the field a low beam starts again, so that it never appears on top of the player. */
+const LOW_BEAM_LEAD = 6;
 
 export function electron(side: Side = "A"): Level {
   const plan = new Plan(side === "A" ? 0x41 : 0x49);
@@ -171,8 +174,8 @@ export function electron(side: Side = "A"): Level {
         mode = mode === 2 ? 4 : 2;
         sim.emit("mode");
       }
-      clock = (clock + dt) % (FLASH_ON + FLASH_OFF);
-      for (const box of flashers) box.solid = box.visible = clock < FLASH_ON;
+      clock = (clock + dt) % (FLASH_ON[side] + FLASH_OFF);
+      for (const box of flashers) box.solid = box.visible = clock < FLASH_ON[side];
       slideTime += dt;
       for (const { box, home } of sliders) {
         const x = home + Math.sin(slideTime * 1.2) * TILE;
@@ -195,7 +198,7 @@ export function electron(side: Side = "A"): Level {
         b.lowBeam.visible = b.on && Boolean(b.low);
         if (!b.on || !b.low) continue;
         b.lowAt -= BEAM_SPEED * DT;
-        if (b.lowAt < b.from) b.lowAt = b.to;
+        if (b.lowAt < b.from) b.lowAt = b.to + LOW_BEAM_LEAD;
         b.lowBeam.z = -b.lowAt;
         const over = p.y > LOW_BEAM_HEIGHT;
         if (inField && !over && Math.abs(-p.z - b.lowAt) < 0.4) sim.die();

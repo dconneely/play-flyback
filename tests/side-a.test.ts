@@ -81,7 +81,7 @@ test("Atom: EOR makes tunnels, blocks and steps", () => {
   const lift = bot.sim.level as ReturnType<typeof atom>;
   bot.until("the platform to leave", () => lift.cell(0, 1, 64) === 0);
   bot.until("the platform to arrive", () => lift.cell(0, 1, 64) !== 0);
-  bot.go(0, 67).face(0, 1);
+  bot.go(0, 67.4).face(0, 1);
   bot.drive("riding to the wall", (s) => (s.forward > 71 ? null : {}));
   bot.press();
   bot.drive("riding on", (s) => (lift.cell(0, 1, 83) && s.forward > 78 ? null : {}));
