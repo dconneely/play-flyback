@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit",
     "test": "npm run test:levels && npm run test:browser",
     "test:levels": "node --test \"tests/*.test.ts\"",
+    "test:clumsy": "node tests/clumsy/run.ts",
     "test:browser": "npm run build && node --test \"tests/browser/*.spec.ts\""
   },
   "dependencies": {

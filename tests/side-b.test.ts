@@ -105,7 +105,7 @@ test("Atom B", () => {
   bot.jump(-1, 61.6, 0.7).go(-1.5, 63.2, { within: 0.5 });
   bot.jump(0, 67.5).go(5, 68).go(-5, 69.4).face(0, 1).press().go(-5, 74.5).go(0, 74.5);
   bot.go(5, 75.4).face(0, 1).press().go(5, 80.5).face(0, 1).press();
-  bot.jump(5, 82.5).go(5, 83.5).jump(5, 91.5).go(-5, 96).go(0, 102);
+  bot.jump(5, 82.5).go(5, 83.8).jump(5, 91.5).go(-5, 96).go(0, 102);
   assert.deepEqual(bot.result, COMPLETE);
 });
 

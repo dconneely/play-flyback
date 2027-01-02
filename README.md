@@ -66,6 +66,7 @@ those effects and the shaking of the picture off. BEST RUN BESIDE YOU hides the 
 | `npm run dev`          | Runs the game with live reload               |
 | `npm test`             | Runs the level tests, then the browser tests |
 | `npm run test:levels`  | Plays every level with scripted controls     |
+| `npm run test:clumsy`  | Reports the places that are too hard         |
 | `npm run test:browser` | Builds the game, then checks it in a browser |
 | `npm run typecheck`    | Checks the types                             |
 | `npm run build`        | Checks the types and writes `dist`           |

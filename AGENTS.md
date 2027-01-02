@@ -22,6 +22,10 @@ and sounds. Update each in the same commit as a change to what it describes.
 
 - `npm run test:levels` plays every level with scripted controls. It needs no installed packages,
   because the commit hook runs it in CI without any. Name its files `tests/*.test.ts`.
+- `npm run test:clumsy` plays every level with human mistakes, in about a minute, and reports where
+  the player dies. Run it after changing a level or the handling. Add `good` or `poor` for another
+  skill, and part of a level's name, such as `zx81 b`, for that level only. It never fails, so read
+  its output.
 - `npm run test:browser` checks the types, builds the game and opens it in Edge or Chrome, after
   `npm ci --ignore-scripts`. Name its files `tests/browser/*.spec.ts`. The tests read what the game
   announces to screen readers. They do not judge appearance or sound, so also look at a visible

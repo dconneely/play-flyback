@@ -3,6 +3,18 @@
 import { DT, Sim } from "../src/sim/sim.ts";
 import type { EventName, Input, Level, Vec } from "../src/sim/types.ts";
 
+/** What stands between a script and the controls: nothing here, and mistakes in `tests/clumsy/`. */
+export const hands = {
+  /** Changes the steering that a script asks for. */
+  steer: (_sim: Sim, input: Partial<Input>): Partial<Input> => input,
+  /** How far from the intended place the script aims, on each axis. */
+  miss: (_sim: Sim): number => 0,
+  /** Seconds before the player acts on something it was waiting for. */
+  react: (_sim: Sim): number => 0,
+  /** Called after every step. */
+  after: (_sim: Sim): void => {},
+};
+
 export class Bot {
   readonly sim: Sim;
   readonly seen = new Map<EventName, number>();
@@ -22,6 +34,7 @@ export class Bot {
   private tick(input: Partial<Input>, deadly = true): void {
     this.sim.step({ mx: 0, mz: 0, jump: false, power: this.power, ...input });
     for (const e of this.sim.events) this.seen.set(e, (this.seen.get(e) ?? 0) + 1);
+    hands.after(this.sim);
     if (deadly && this.sim.events.includes("die")) throw new Error(`died at ${this.where()}`);
   }
 
@@ -38,7 +51,7 @@ export class Bot {
 
   until(what: string, test: (sim: Sim) => boolean, limit = 20): this {
     for (let t = 0; t < limit; t += DT) {
-      if (test(this.sim)) return this;
+      if (test(this.sim)) return this.wait(hands.react(this.sim));
       this.tick({});
     }
     throw new Error(`waited too long for ${what} at ${this.where()}`);
@@ -65,6 +78,8 @@ export class Bot {
     options: { jump?: boolean; within?: number; limit?: number } = {},
   ): this {
     const { jump = false, within = 0.25, limit = 12 } = options;
+    x += hands.miss(this.sim);
+    f += hands.miss(this.sim);
     for (let t = 0; t < limit; t += DT) {
       const p = this.sim.player;
       const dx = x - p.x;
@@ -73,7 +88,8 @@ export class Bot {
       if (this.sim.cleared) return this;
       if (distance < within && p.grounded) return this;
       const pace = Math.min(1, distance / (0.9 * p.speed)) / (distance || 1);
-      this.tick({ mx: dx * pace, mz: dz * pace, jump: (jump && t < 0.5) || this.reflex(this.sim) });
+      const jumping = (jump && t < 0.5) || this.reflex(this.sim);
+      this.tick(hands.steer(this.sim, { mx: dx * pace, mz: dz * pace, jump: jumping }));
     }
     throw new Error(`did not reach x ${x} f ${f}; at ${this.where()}`);
   }
@@ -93,7 +109,7 @@ export class Bot {
     for (let t = 0; t < limit; t += DT) {
       const input = policy(this.sim);
       if (input === null) return this;
-      this.tick(input, false);
+      this.tick(hands.steer(this.sim, input), false);
     }
     throw new Error(`did not finish ${what} at ${this.where()}`);
   }

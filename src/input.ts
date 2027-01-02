@@ -32,8 +32,8 @@ const ACTIONS: Record<string, Action> = {
 };
 
 /** A key starts at this share of full speed and reaches it after so many steps, so a tap is a nudge. */
-const NUDGE = 0.35;
-const NUDGE_STEPS = 10;
+export const NUDGE = 0.35;
+export const NUDGE_STEPS = 10;
 
 /** The speed for how far a stick is pushed: none near the middle, then fine control of low speeds. */
 export function eased(push: number): number {

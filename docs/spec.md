@@ -58,6 +58,7 @@ Side B spells BEDTIME.
 | `src/main.ts`     | The sequence of screens, from the title to the ending                          |
 | `tests/`          | Scripted players that finish each level through the ordinary controls          |
 | `tests/browser/`  | Tests that open the built game in a browser                                    |
+| `tests/clumsy/`   | Players who make mistakes, to find the places that are too hard                |
 
 `src/audio/tape.ts` makes the sound of a tape from how each machine recorded a bit.
 [How the machines loaded a game](research/0001-how-the-machines-loaded-a-game.md) gives the evidence
@@ -112,6 +113,18 @@ model should nearly fill its box, as the box is what hides the dot from the ligh
 2. For a new machine, add its entry to `src/machines.ts`, `src/sim/levels/index.ts` and
    `src/sim/types.ts`, and its place to `src/sim/levels/bedroom.ts`.
 3. Add a scripted player to `tests/` and run `npm run test:levels`.
+4. Run `npm run test:clumsy`. Ease any section that kills a player of average skill in more than
+   about 20% of tries.
 
 In development, the browser console has `flyback.level("atom", "B")` to start a level directly and
 `flyback.room()` to return to the bedroom.
+
+### Simulated players
+
+`tests/clumsy/` repeats the scripted players with late keys and poor aim, in one short section of a
+level at a time. It also reports how much slower than the script a player can be before the charge
+runs out. A script knows the way, so the ZX81's mazes have a second player, who knows only the
+passages it has looked along.
+
+The skill levels are guesses, not measurements of people, so use the results to compare sections and
+versions. They do not show where a person misjudges depth or misunderstands what to do.
