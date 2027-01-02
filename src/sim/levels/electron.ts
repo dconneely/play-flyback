@@ -13,8 +13,7 @@ import { DT } from "../sim.ts";
 export const CONTENDED = 1 - (40 / 64) * (256 / 312);
 const TILE = 3;
 const BEAM_SPEED = 4.2;
-/** How long flashing tiles stay lit. Side A has a longer path to cross in the time. */
-const FLASH_ON: Record<Side, number> = { A: 1.9, B: 1.3 };
+const FLASH_ON = 1.9;
 const FLASH_OFF = 0.6;
 
 interface Field {
@@ -68,7 +67,7 @@ const FIELDS_B: Field[] = [
   },
   {
     f: 75,
-    headStart: 26,
+    headStart: 34,
     rows: ["xxoxx", "xxoxx", "xxoxx", "xxxox", "xxxfx", "xxxox", "xxoxx", "xxoxx"],
     slide: [2, 5],
   },
@@ -174,8 +173,8 @@ export function electron(side: Side = "A"): Level {
         mode = mode === 2 ? 4 : 2;
         sim.emit("mode");
       }
-      clock = (clock + dt) % (FLASH_ON[side] + FLASH_OFF);
-      for (const box of flashers) box.solid = box.visible = clock < FLASH_ON[side];
+      clock = (clock + dt) % (FLASH_ON + FLASH_OFF);
+      for (const box of flashers) box.solid = box.visible = clock < FLASH_ON;
       slideTime += dt;
       for (const { box, home } of sliders) {
         const x = home + Math.sin(slideTime * 1.2) * TILE;

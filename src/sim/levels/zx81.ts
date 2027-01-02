@@ -80,8 +80,8 @@ const OPEN: Record<Side, number[]> = { A: [1.9, 3.1], B: [10] };
  * move. The pause also follows a crash, because side B's checkpoint is close to a pack.
  */
 const PACKS: Record<Side, { speeds: number[]; notice: number; pause: number }> = {
-  A: { speeds: [6], notice: 12, pause: 0 },
-  B: { speeds: [4.6, 3.8], notice: 19, pause: 2 },
+  A: { speeds: [4.5], notice: 12, pause: 2 },
+  B: { speeds: [3, 2.4], notice: 19, pause: 4 },
 };
 
 interface Gate {
@@ -209,6 +209,8 @@ export function zx81(side: Side = "A"): Level {
     start,
     exit,
     killY: -8,
+    // Slower than elsewhere, because finding the way takes time.
+    drain: 1,
     ...plan.parts,
     get blank() {
       return blank;

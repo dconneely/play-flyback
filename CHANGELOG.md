@@ -10,8 +10,10 @@ because each change is published as soon as it is pushed.
 
 - The dot is easier to place. A tap of a key moves it less, it stops sooner when you let go, it
   turns corners more tightly, and sticks and touch give finer control of low speeds.
-- The Electron's first level is easier near its end. Flashing tiles stay lit for longer, and the
-  last beam starts further behind you.
+- Both Electron levels are easier near the end. Flashing tiles stay lit for longer, and the last
+  beam starts further behind you.
+- The ZX81's RAM packs are slower and wait longer before they chase you, and your charge lasts
+  longer there.
 
 ### Fixed
 
